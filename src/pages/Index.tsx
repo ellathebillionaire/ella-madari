@@ -613,6 +613,8 @@ const fromCmsProject = (project: ProjectWithImages): DisplayProject => {
 const Index = () => {
   const { projects, loading } = useProjects();
   const [lightbox, setLightbox] = useState<PortfolioSelection | null>(null);
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const openProject = useCallback((slug: string | null) => { setOpenSlug(slug); window.scrollTo({ top: 0 }); }, []);
 
   const displayProjects = useMemo(() => {
     const visibleCmsProjects = projects.filter((project) => project.is_visible !== false);
@@ -653,7 +655,7 @@ const Index = () => {
             <details className="absolute left-5 top-4 sm:left-9 sm:top-5">
               <summary aria-label="פתיחת תפריט פרויקטים" className="cursor-pointer list-none text-xl leading-none">☰</summary>
               <nav aria-label="פרויקטים" className="absolute left-0 top-9 max-h-[70vh] w-60 overflow-auto border bg-white p-4 shadow-sm" dir="rtl">
-                {displayProjects.map(project => <a className="block py-2 text-sm" key={project.id} href={`#project-${project.slug}`} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{project.name}</a>)}
+                {displayProjects.map(project => <a className="block py-2 text-sm" key={project.id} href={`#project-${project.slug}`} onClick={event => { event.preventDefault(); event.currentTarget.closest('details')?.removeAttribute('open'); openProject(project.slug); }}>{project.name}</a>)}
               </nav>
             </details>
             <h1 className="text-xs font-medium tracking-[0.15em] text-foreground/90 sm:text-sm sm:tracking-[0.12em]">
@@ -665,12 +667,35 @@ const Index = () => {
         <div className="h-4 sm:h-6" />
 
         <main className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-[6.4vw]">
-          <section id="projects" aria-label="עבודות נבחרות">
-            {[...displayProjects].sort((a, b) => {
+          {(() => {
+            const sorted = [...displayProjects].sort((a, b) => {
               const rank = (slug: string) => { const i = showcaseOrder.indexOf(slug); return i < 0 ? showcaseOrder.length : i; };
               return rank(a.slug) - rank(b.slug);
-            }).map((project, index) => <ProjectBlock key={project.id} project={project} index={index} onImageClick={openLightbox} />)}
-          </section>
+            });
+            const current = sorted.find(project => project.slug === openSlug);
+            if (current) return (
+              <section id="projects" aria-label={current.name}>
+                <button type="button" className="work-back" onClick={() => openProject(null)}>→ כל העבודות</button>
+                <ProjectBlock project={current} index={sorted.indexOf(current)} onImageClick={openLightbox} />
+              </section>
+            );
+            return (
+              <section id="projects" aria-labelledby="works-title">
+                <h2 id="works-title" className="works-title">עבודות נבחרות</h2>
+                <div className="works-grid">
+                  {sorted.map(project => {
+                    const cover = project.website_image || project.mobile_image || project.images.find(src => !isVideo(src)) || project.logo;
+                    return (
+                      <button type="button" key={project.id} className="work-card" onClick={() => openProject(project.slug)} aria-label={`פתיחת הפרויקט ${project.name}`}>
+                        <span className="work-card-media">{cover && !isVideo(cover) ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
+                        <span className="work-card-name">{project.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
         </main>
 
         <footer className="mt-12 border-t border-border/60 bg-gradient-to-b from-transparent to-muted/40 py-8 sm:mt-20 sm:py-12">
