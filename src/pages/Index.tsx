@@ -3,9 +3,8 @@ import { LogoImage } from '@/components/LogoImage';
 import { LearnAIAvatars, learnAIAvatars } from '@/components/LearnAIAvatars';
 import { showcaseLayouts, showcaseOrder, stripLabel } from '@/data/showcaseLayout';
 import LazyVideo from '@/components/LazyVideo';
-import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpLeft } from 'lucide-react';
 import { projects as staticProjects, type DisplayType, type StoryStep } from '@/data/projects';
@@ -243,7 +242,7 @@ const ProjectBlock = memo(({ project, index, onImageClick }: {
     <article id={`project-${project.slug}`} data-project={project.slug} className="showcase-project">
       <header className="showcase-heading" dir="rtl">
         <span className="showcase-index">{String(index + 1).padStart(2, '0')}</span>
-        <h1 id="project-title" tabIndex={-1}>{title}</h1>
+        <h2>{title}</h2>
         <p>{layout?.description || project.description}</p>
         {liveSites[project.slug] && <a className="showcase-link" href={liveSites[project.slug]} target="_blank" rel="noopener noreferrer">לצפייה באתר ↗</a>}
       </header>
@@ -611,114 +610,19 @@ const fromCmsProject = (project: ProjectWithImages): DisplayProject => {
   };
 };
 
-const projectHash = (slug: string) => `#project-${encodeURIComponent(slug)}`;
-
-const workCovers: Record<string, { path?: string; match?: RegExp; frame?: boolean; color: string; position?: string }> = {
-  sfd: { path: '/assets/sfd/branding-set.jpg', frame: true, color: '#ff4b9c' },
-  betterseeds: { path: '/assets/website-betterseeds.jpg', frame: true, color: '#e0e8e2' },
-  noma: { match: /product_closeup_luna_collar_tag/i, color: '#f8d1e2', position: '50% 55%' },
-  aurel: { match: /collection_flatlay_boxed|product_detail_ring_pendant/i, color: '#142031' },
-  meshek27: { path: '/assets/meshek27/box-design.jpg', frame: true, color: '#e8dec3' },
-  learnai: { match: /platform_lesson_interface/i, frame: true, color: '#dedaf5' },
-  taliter: { path: '/assets/taliter/branding-set.jpg', color: '#e9deda' },
-  studioalef: { match: /framed_print/i, path: '/assets/studioalef-wall-mockup.png', color: '#ece7dc' },
-  dresses2026: { match: /ai_studio_model_green/i, color: '#e6dfdb', position: '50% 32%' },
-  sisenora: { match: /light_blue_large_bag/i, color: '#dfe8f0' },
-  ebrider: { path: '/assets/ebrider-mockup-hero.jpg', color: '#d9ead7' },
-  ascola: { path: '/assets/ascola/branding-mockup.jpg', color: '#e4d8c6' },
-  petplaypal: { path: '/assets/media/PlayPetPal__website_section_features_current.jpg', frame: true, color: '#d0eff2' },
-};
-
-const WorkCover = ({ project, eager }: { project: DisplayProject; eager: boolean }) => {
-  const [failedImages, setFailedImages] = useState<string[]>([]);
-  const art = workCovers[project.slug];
-  const images = project.images.filter(src => !isVideo(src) && !project.hiddenImages?.includes(src));
-  const featured = art?.match && [...images, ...(project.hiddenImages || [])].find(src => art.match.test(src));
-  const local = art?.path && resolveImageUrl(art.path);
-  const preferred = featured || local;
-  const cover = [
-    featured,
-    local,
-    project.website_image,
-    project.mobile_image,
-    ...images.filter(src => !isCutoutAsset(src)),
-    project.logo,
-  ].find(src => src && !isVideo(src) && !failedImages.includes(src));
-
-  const framed = cover && (
-    cover === project.logo || cover === project.website_image || cover === project.mobile_image ||
-    (cover === preferred && art?.frame)
-  );
-
-  return (
-    <span className="work-card-media" style={{ backgroundColor: art?.color }}>
-      {cover && (
-        <img
-          className={framed ? 'work-cover-framed' : undefined}
-          style={{ objectPosition: cover === preferred && !framed ? art?.position : undefined }}
-          key={cover}
-          src={cover}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          onError={() => setFailedImages(previous => [...previous, cover])}
-        />
-      )}
-    </span>
-  );
-};
-
-const compareProjects = (first: DisplayProject, second: DisplayProject) => {
-  const rank = (slug: string) => {
-    const index = showcaseOrder.indexOf(slug);
-    return index < 0 ? showcaseOrder.length : index;
-  };
-  return rank(first.slug) - rank(second.slug);
-};
-
 const Index = () => {
   const { projects, loading } = useProjects();
   const [lightbox, setLightbox] = useState<PortfolioSelection | null>(null);
-  const { hash, state } = useLocation();
-  const navigate = useNavigate();
-  const previousProject = useRef<string>();
-  const fromWorks = state?.fromWorks === true;
 
   const displayProjects = useMemo(() => {
     const visibleCmsProjects = projects.filter((project) => project.is_visible !== false);
 
     if (visibleCmsProjects.length > 0) {
-      return visibleCmsProjects.map(fromCmsProject).sort(compareProjects);
+      return visibleCmsProjects.map(fromCmsProject);
     }
 
-    return staticProjects.map(fromStaticProject).sort(compareProjects);
+    return staticProjects.map(fromStaticProject);
   }, [projects]);
-
-  const current = displayProjects.find(project => projectHash(project.slug) === hash);
-  const currentSlug = current?.slug;
-
-  useLayoutEffect(() => {
-    if (loading && projects.length === 0) return;
-
-    if (currentSlug) {
-      previousProject.current = currentSlug;
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      document.getElementById('project-title')?.focus({ preventScroll: true });
-    } else if (previousProject.current) {
-      const card = document.getElementById(`work-card-${previousProject.current}`);
-      previousProject.current = undefined;
-      card?.focus({ preventScroll: true });
-      card?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    }
-  }, [currentSlug, loading, projects.length]);
-
-  const returnToWorks = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!fromWorks || event.defaultPrevented || event.button !== 0 ||
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-    event.preventDefault();
-    navigate(-1);
-  };
 
   const openLightbox = useCallback((image: string, name: string, images: string[] = [image]) => setLightbox({ image, name, images }), []);
 
@@ -749,72 +653,24 @@ const Index = () => {
             <details className="absolute left-5 top-4 sm:left-9 sm:top-5">
               <summary aria-label="פתיחת תפריט פרויקטים" className="cursor-pointer list-none text-xl leading-none">☰</summary>
               <nav aria-label="פרויקטים" className="absolute left-0 top-9 max-h-[70vh] w-60 overflow-auto border bg-white p-4 shadow-sm" dir="rtl">
-                {displayProjects.map(project => (
-                  <Link
-                    key={project.id}
-                    className="block py-2 text-sm"
-                    to={projectHash(project.slug)}
-                    replace={Boolean(current)}
-                    state={{ fromWorks: !current || fromWorks }}
-                    onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}
-                  >
-                    <bdi>{showcaseLayouts[project.slug]?.title || project.name}</bdi>
-                  </Link>
-                ))}
+                {displayProjects.map(project => <a className="block py-2 text-sm" key={project.id} href={`#project-${project.slug}`} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{project.name}</a>)}
               </nav>
             </details>
-            <Link to="/" onClick={returnToWorks} className="text-xs font-medium tracking-[0.15em] text-foreground/90 sm:text-sm sm:tracking-[0.12em]">
+            <h1 className="text-xs font-medium tracking-[0.15em] text-foreground/90 sm:text-sm sm:tracking-[0.12em]">
               ELLA MADARI
-            </Link>
+            </h1>
           </div>
         </motion.header>
 
         <div className="h-4 sm:h-6" />
 
         <main className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-[6.4vw]">
-          {current ? (
-            <section id="projects" aria-labelledby="project-title">
-              <Link to="/" className="work-back" onClick={returnToWorks}>
-                <span aria-hidden="true">→</span> כל העבודות
-              </Link>
-              <ProjectBlock
-                key={current.id}
-                project={current}
-                index={displayProjects.indexOf(current)}
-                onImageClick={openLightbox}
-              />
-            </section>
-          ) : (
-            <section id="projects" aria-labelledby="works-title">
-              <header className="works-intro">
-                <h1 id="works-title" className="works-title">עבודות <span>נבחרות</span></h1>
-                <p>מיתוג, אתרים ויצירה ויזואלית</p>
-              </header>
-              <div className="works-grid">
-                {displayProjects.map((project, index) => {
-                  const layout = showcaseLayouts[project.slug];
-                  return (
-                    <Link
-                      id={`work-card-${project.slug}`}
-                      key={project.id}
-                      to={projectHash(project.slug)}
-                      state={{ fromWorks: true }}
-                      className="work-card"
-                    >
-                      <WorkCover project={project} eager={index < 2} />
-                      <span className="work-card-details">
-                        <span className="work-card-label">
-                          <bdi className="work-card-name">{layout?.title || project.name}</bdi>
-                          {layout?.tags && <span className="work-card-services">{layout.tags}</span>}
-                        </span>
-                        <span className="work-card-arrow" aria-hidden="true">↖</span>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+          <section id="projects" aria-label="עבודות נבחרות">
+            {[...displayProjects].sort((a, b) => {
+              const rank = (slug: string) => { const i = showcaseOrder.indexOf(slug); return i < 0 ? showcaseOrder.length : i; };
+              return rank(a.slug) - rank(b.slug);
+            }).map((project, index) => <ProjectBlock key={project.id} project={project} index={index} onImageClick={openLightbox} />)}
+          </section>
         </main>
 
         <footer className="mt-12 border-t border-border/60 bg-gradient-to-b from-transparent to-muted/40 py-8 sm:mt-20 sm:py-12">
