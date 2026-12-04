@@ -69,7 +69,7 @@ export function ProjectMediaGroup({ group, name, onOpen, compact = false }: {
           onClick={() => onOpen(image)}
           aria-label={`הגדלת ${name} - ${group.label || name} - ${index + 1}`}
           className={cn(
-            'group block h-auto w-full min-w-0 overflow-hidden rounded-lg bg-muted p-0 shadow-sm transition-shadow hover:bg-muted focus-visible:ring-offset-2',
+            'group block h-auto w-full min-w-0 overflow-hidden rounded-xl bg-background p-0 ring-1 ring-border/60 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:bg-background focus-visible:ring-offset-2',
             portraits ? 'aspect-[4/5]' : screens ? 'aspect-[16/10]' : 'aspect-[4/3]',
             oddTail && index === count - 1 && (portraits ? 'col-span-2 aspect-[8/5]' : screens ? 'col-span-2 aspect-[32/10]' : 'col-span-2 aspect-[8/3]'),
           )}
