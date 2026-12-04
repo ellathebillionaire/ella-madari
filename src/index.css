@@ -482,7 +482,7 @@
 
 .work-card-media img { width: 100%; height: 100%; object-fit: cover; }
 .work-card-media-logo img { padding: 15%; object-fit: contain; }
-.work-card-name { font-size: clamp(0.9375rem, 2vw, 1.125rem); font-weight: 500; }
+.work-card-name { font-size: clamp(0.9375rem, 2vw, 1.125rem); font-weight: 500; text-align: right; }
 .work-card-services { color: hsl(var(--muted-foreground)); font-size: 0.75rem; line-height: 1.5; }
 .work-card:focus-visible, .work-back:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .work-card:active .work-card-media { transform: scale(0.985); }
