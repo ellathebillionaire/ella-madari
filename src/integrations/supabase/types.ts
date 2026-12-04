@@ -23,6 +23,7 @@ export type Database = {
           image_url: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string | null
           created_at?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           updated_at: string | null
           website_image: string | null
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           aspect_ratio?: string | null
@@ -113,6 +115,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
