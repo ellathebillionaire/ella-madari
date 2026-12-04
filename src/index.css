@@ -447,7 +447,8 @@
   color: #181217;
   font-size: clamp(3.25rem, 9.6vw, 9rem);
   font-weight: 500;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.065em;
+  word-spacing: 0.09em;
   line-height: 0.96;
 }
 
@@ -493,12 +494,9 @@
 }
 
 .work-card-media > .work-cover-framed {
-  position: static;
-  inset: auto;
-  width: auto;
-  height: auto;
-  max-width: 82%;
-  max-height: 79%;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
   object-fit: contain;
   filter: drop-shadow(0 0.65rem 1.25rem rgb(36 17 29 / 0.2));
 }
