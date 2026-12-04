@@ -428,3 +428,9 @@
  #project-taliter .showcase-composition { height: min(var(--row-h), calc((100cqw - max(150px, 18cqw) - 34px) / 2.36)); }
  #project-dresses2026 .showcase-composition { height: min(var(--row-h), calc((100cqw - max(150px, 18cqw) - 42px) / 2.34)); }
 }
+
+/* Touch QA: comfortable tap area for project links without changing their look */
+@media (hover: none) {
+  .showcase-link { display: inline-flex; align-items: center; min-height: 44px; padding-block: 12px; margin-block: -12px; -webkit-tap-highlight-color: transparent; }
+  .showcase-link:active { opacity: .6; }
+}
