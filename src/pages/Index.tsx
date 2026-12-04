@@ -613,27 +613,49 @@ const fromCmsProject = (project: ProjectWithImages): DisplayProject => {
 
 const projectHash = (slug: string) => `#project-${encodeURIComponent(slug)}`;
 
+const workCovers: Record<string, { path?: string; match?: RegExp; frame?: boolean; color: string; position?: string }> = {
+  sfd: { path: '/assets/sfd/branding-set.jpg', frame: true, color: '#ff4b9c' },
+  betterseeds: { path: '/assets/website-betterseeds.jpg', frame: true, color: '#e0e8e2' },
+  noma: { match: /product_closeup_luna_collar_tag/i, color: '#f8d1e2', position: '50% 55%' },
+  aurel: { match: /collection_flatlay_boxed|product_detail_ring_pendant/i, color: '#142031' },
+  meshek27: { path: '/assets/meshek27/box-design.jpg', frame: true, color: '#e8dec3' },
+  learnai: { match: /platform_lesson_interface/i, frame: true, color: '#dedaf5' },
+  taliter: { path: '/assets/taliter/branding-set.jpg', color: '#e9deda' },
+  studioalef: { match: /framed_print/i, path: '/assets/studioalef-wall-mockup.png', color: '#ece7dc' },
+  dresses2026: { match: /ai_studio_model_green/i, color: '#e6dfdb', position: '50% 32%' },
+  sisenora: { match: /light_blue_large_bag/i, color: '#dfe8f0' },
+  ebrider: { path: '/assets/ebrider-mockup-hero.jpg', color: '#d9ead7' },
+  ascola: { path: '/assets/ascola/branding-mockup.jpg', color: '#e4d8c6' },
+  petplaypal: { path: '/assets/media/PlayPetPal__website_section_features_current.jpg', frame: true, color: '#d0eff2' },
+};
+
 const WorkCover = ({ project, eager }: { project: DisplayProject; eager: boolean }) => {
   const [failedImages, setFailedImages] = useState<string[]>([]);
+  const art = workCovers[project.slug];
   const images = project.images.filter(src => !isVideo(src) && !project.hiddenImages?.includes(src));
-  const slots = showcaseLayouts[project.slug]?.main ?? [];
-  const featureImages = slots.flatMap(slot => {
-    if (slot === 'devices' || 'stack' in slot || slot.fit === 'contain') return [];
-    const featured = images.find(src => slot.img.test(src));
-    return featured ? [featured] : [];
-  });
+  const featured = art?.match && [...images, ...(project.hiddenImages || [])].find(src => art.match.test(src));
+  const local = art?.path && resolveImageUrl(art.path);
+  const preferred = featured || local;
   const cover = [
-    ...featureImages,
+    featured,
+    local,
     project.website_image,
     project.mobile_image,
     ...images.filter(src => !isCutoutAsset(src)),
     project.logo,
   ].find(src => src && !isVideo(src) && !failedImages.includes(src));
 
+  const framed = cover && (
+    cover === project.logo || cover === project.website_image || cover === project.mobile_image ||
+    (cover === preferred && art?.frame)
+  );
+
   return (
-    <span className={`work-card-media${cover && cover === project.logo ? ' work-card-media-logo' : ''}`}>
+    <span className="work-card-media" style={{ backgroundColor: art?.color }}>
       {cover && (
         <img
+          className={framed ? 'work-cover-framed' : undefined}
+          style={{ objectPosition: cover === preferred && !framed ? art?.position : undefined }}
           key={cover}
           src={cover}
           alt=""
@@ -764,7 +786,10 @@ const Index = () => {
             </section>
           ) : (
             <section id="projects" aria-labelledby="works-title">
-              <h1 id="works-title" className="works-title">עבודות נבחרות</h1>
+              <header className="works-intro">
+                <h1 id="works-title" className="works-title">עבודות <span>נבחרות</span></h1>
+                <p>מיתוג, אתרים ויצירה ויזואלית</p>
+              </header>
               <div className="works-grid">
                 {displayProjects.map((project, index) => {
                   const layout = showcaseLayouts[project.slug];
@@ -777,8 +802,13 @@ const Index = () => {
                       className="work-card"
                     >
                       <WorkCover project={project} eager={index < 2} />
-                      <bdi className="work-card-name">{layout?.title || project.name}</bdi>
-                      {layout?.tags && <span className="work-card-services">{layout.tags}</span>}
+                      <span className="work-card-details">
+                        <span className="work-card-label">
+                          <bdi className="work-card-name">{layout?.title || project.name}</bdi>
+                          {layout?.tags && <span className="work-card-services">{layout.tags}</span>}
+                        </span>
+                        <span className="work-card-arrow" aria-hidden="true">↖</span>
+                      </span>
                     </Link>
                   );
                 })}
